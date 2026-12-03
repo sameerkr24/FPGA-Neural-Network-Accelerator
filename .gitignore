@@ -1,0 +1,24 @@
+
+# Vivado generated files
+*.jou
+*.log
+*.str
+*.wdb
+*.pb
+*.cache/
+*.runs/
+*.Xil/
+*.hw/
+*.ip_user_files/
+*.sim/
+xsim.dir/
+webtalk.*
+
+# Python generated files
+__pycache__/
+*.pyc
+venv/
+.env
+
+# Windows generated files
+Thumbs.db
