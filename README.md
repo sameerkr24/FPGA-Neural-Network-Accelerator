@@ -107,5 +107,5 @@ This prints the PyTorch and NumPy time per image, accuracy and the confusion mat
 ## Team
 
 Sameer Kumar, Aozz Brahmshiv Jha, Divyanshu Kumar. <br>
-B.Tech ECE, Birla Institute of Technology, Mesra, 2026. <br>
+B.Tech ECE (Sem-V), Birla Institute of Technology, Mesra, 2026. <br>
 Supervisor: Dr. Somnath Sengupta.
