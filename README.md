@@ -1,8 +1,9 @@
 # FPGA Neural Network Accelerator: Handwritten Digit Recognition on a ZedBoard
 
-A hardware accelerator for a small neural network (784 → 16 → 10 MLP) that recognises handwritten digits (MNIST). It is written in Verilog and runs on the FPGA of a Xilinx Zynq-7000 (ZedBoard).
+A Verilog hardware accelerator for a 784 → 16 → 10 multilayer perceptron (MLP) that recognises handwritten digits from the MNIST dataset, running on the programmable logic of a Xilinx Zynq-7000 SoC (ZedBoard).
+## Key Results
 
-| Result | Value |
+| Metric | Value |
 | --- | --- |
 | Accuracy (10,000 MNIST test images) | **95.03%**, identical for PyTorch, the integer model and the FPGA |
 | FPGA vs Python | 0 mismatches: same prediction and same 10 scores on every image |
@@ -29,35 +30,44 @@ A hardware accelerator for a small neural network (784 → 16 → 10 MLP) that r
 | CYCLES | 0x00C | clock cycles of the last inference |
 | ID | 0x010 | `0x4D4E4953` ("MNIS") |
 | SCORE k | 0x100 + 8k | 40-bit score (low word, high word) |
-| PIXEL i | 0x1000 + 4i | pixel i (0–783), raw 0–255 |
+| PIXEL i | 0x1000 + 4i | Input pixel i (0–783), raw value 0–255 |
 
-## Repository layout
-
+## Repository Layout
+```text
+├── python model/              # Training, quantisation export, and CPU benchmarks (run from here)
+│   ├── train.py               # Trains the MLP and saves model.pth
+│   ├── export_fpga.py         # Quantises weights, proves no overflow, writes mem/*.mem + nn_params.vh
+│   ├── benchmark_python.py    # Times PyTorch and NumPy inference on CPU
+│   └── export.py, outputs/    # Initial (×100 scale) export, kept for reference only
+└── arch_fpga/
+    ├── mnist_src/
+    │   ├── rtl/               # Verilog: mac_unit, rom_sync, image_ram, argmax_unit, mnist_nn_core
+    │   │                      # (1-MAC), mnist_nn_core_p16 (16-MAC), mnist_axi_lite, oled_status, zed_top
+    │   ├── sim/               # 7 testbenches (MAC, argmax, both cores, batch, AXI, OLED)
+    │   ├── constr/            # Pin constraints (LEDs, OLED, standalone test)
+    │   └── mem/               # Weights and test vectors (including wide w1p/w2p files for 16 MACs)
+    ├── mnist_fpga/            # Vivado 2019.1 project and SDK workspace (prebuilt bitstream included)
+    ├── sdk_files/             # ARM C self-test application (mnist_app.c, mnist_images.h)
+    └── app/
+        └── draw_predict.py    # Interactive digit-drawing desktop app
 ```
-python model/          training, export and benchmark (run from this folder)
-  train.py             trains the MLP, saves model.pth
-  export_fpga.py       quantises the model, proves no overflow, writes mem/*.mem + nn_params.vh
-  benchmark_python.py  times PyTorch and NumPy on the laptop
-  export.py, outputs/  first (scale x100) export, kept for reference only
-arch_fpga/
-  mnist_src/rtl/       Verilog: mac_unit, rom_sync, image_ram, argmax_unit, mnist_nn_core (1 MAC),
-                       mnist_nn_core_p16 (16 MAC), mnist_axi_lite (AXI wrapper), oled_status, zed_top
-  mnist_src/sim/       7 testbenches (MAC, argmax, both cores, batch, AXI, OLED)
-  mnist_src/constr/    pin constraints (LEDs, OLED, standalone test)
-  mnist_src/mem/       weights and test data used by the hardware (incl. wide w1p/w2p for 16 MACs)
-  mnist_fpga/          Vivado 2019.1 project + SDK workspace (bitstream included)
-  sdk_files/           ARM self-test program (mnist_app.c, mnist_images.h)
-  app/draw_predict.py  drawing app
-```
+> [!NOTE]
+> The `python model/` directory name contains a space, so wrap it in quotes when running `cd "python model"`.
 
 ## Requirements
 
 - **Board:** ZedBoard (xc7z020clg484-1). One USB cable on the PROG (JTAG) port and the 12 V supply.
 - **Hardware tools:** Vivado and Xilinx SDK **2019.1**.
-- **Python 3:** `pip install torch torchvision numpy pillow`.
+- **Python 3:**
+  ```bash
+  pip install torch torchvision numpy pillow
+  ```
 - **Optional, simulation without Vivado:** Icarus Verilog.
 
-> The SDK launch scripts use absolute paths. Copy the `arch_fpga` folder to **`C:\arch_fpga`** and SDK runs without any edits.
+> [!IMPORTANT]
+> The Xilinx SDK launch scripts use absolute paths. Copy the `arch_fpga` folder to **`C:\arch_fpga`** so SDK runs without edits.
+
+---
 
 ## 1. Run on the board (prebuilt bitstream)
 
@@ -106,6 +116,6 @@ This prints the PyTorch and NumPy time per image, accuracy and the confusion mat
 
 ## Team
 
-Sameer Kumar, Aozz Brahmshiv Jha, Divyanshu Kumar. <br>
+- **Authors**: Sameer Kumar, Aozz Brahmshiv Jha, Divyanshu Kumar. <br>
 B.Tech ECE (Sem-V), Birla Institute of Technology, Mesra, 2026. <br>
-Supervisor: Dr. Somnath Sengupta.
+- **Supervisor**: Dr. Somnath Sengupta.
